@@ -1,0 +1,21 @@
+{
+  "name": "photosearch",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=@photosearch/api run dev",
+    "dev:web": "npm --workspace=@photosearch/web run dev",
+    "build": "npm run build --workspace=@photosearch/api && npm run build --workspace=@photosearch/web",
+    "typecheck": "npm run typecheck --workspace=@photosearch/api && npm run typecheck --workspace=@photosearch/web",
+    "test": "vitest run",
+    "db:setup": "npm --workspace=@photosearch/api run db:setup"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

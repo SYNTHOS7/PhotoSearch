@@ -1,0 +1,5 @@
+[
+  { "id": "q-001", "query": "dog on grass", "difficulty": "easy" },
+  { "id": "q-002", "query": "two people at a laptop", "difficulty": "compositional" },
+  { "id": "q-003", "query": "something cozy", "difficulty": "abstract" }
+]
