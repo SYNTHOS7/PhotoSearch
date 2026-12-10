@@ -117,6 +117,51 @@ app.get("/photos", requireAuth, async (req: AuthedRequest, res) => {
   }
 });
 
+app.get("/photos/:id", requireAuth, async (req: AuthedRequest, res) => {
+  const photoId = Number(req.params.id);
+  if (!Number.isInteger(photoId)) {
+    res.status(400).json({ error: "Invalid photo id" });
+    return;
+  }
+
+  const rowRes = await getPool().query<{
+    id: number;
+    thumb_key: string | null;
+    status: string;
+    caption: string | null;
+    tags: string[];
+  }>(`SELECT id, thumb_key, status, caption, tags FROM photos WHERE id = $1 AND user_id = $2`, [
+    photoId,
+    req.userId,
+  ]);
+  const photo = rowRes.rows[0];
+  if (!photo) {
+    res.status(404).json({ error: "Photo not found" });
+    return;
+  }
+
+  const thumbUrl = photo.thumb_key ? await createSignedReadUrl(photo.thumb_key).catch(() => null) : null;
+  res.json({ ...photo, thumbUrl });
+});
+
+app.delete("/photos/:id", requireAuth, async (req: AuthedRequest, res) => {
+  const photoId = Number(req.params.id);
+  if (!Number.isInteger(photoId)) {
+    res.status(400).json({ error: "Invalid photo id" });
+    return;
+  }
+
+  const delRes = await getPool().query(`DELETE FROM photos WHERE id = $1 AND user_id = $2 RETURNING id`, [
+    photoId,
+    req.userId,
+  ]);
+  if (delRes.rowCount === 0) {
+    res.status(404).json({ error: "Photo not found" });
+    return;
+  }
+  res.json({ deleted: true, id: photoId });
+});
+
 app.post("/photos/:id/retry", requireAuth, async (req: AuthedRequest, res) => {
   const photoId = Number(req.params.id);
   if (!Number.isInteger(photoId)) {
@@ -269,12 +314,16 @@ app.post("/search", requireAuth, async (req: AuthedRequest, res) => {
   }
 });
 
-if (process.env.DATABASE_URL) {
-  startIngestWorker().catch((err) => {
-    console.error("Failed to start pg-boss worker:", err);
+export { app };
+
+if (process.env.NODE_ENV !== "test") {
+  if (process.env.DATABASE_URL) {
+    startIngestWorker().catch((err) => {
+      console.error("Failed to start pg-boss worker:", err);
+    });
+  }
+
+  app.listen(PORT, () => {
+    console.log(`PhotoSearch API listening on http://localhost:${PORT}`);
   });
 }
-
-app.listen(PORT, () => {
-  console.log(`PhotoSearch API listening on http://localhost:${PORT}`);
-});
